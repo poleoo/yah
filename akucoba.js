@@ -1,53 +1,69 @@
-class Saham {
-  constructor(kode, harga) {
-    this.kode = kode;
-    this.harga = harga;
-    this.observers = [];
+class Pembayaran {
+  constructor(metode, biaya) {
+    this.metode = metode;
+    this.biaya = biaya;
   }
-
-  subscribe(observer) {
-    if (!this.observers.includes(observer)){
-        this.observers.push(observer)
-    }
-  }
-
-  unsubscribe(observer) {
-    this.observers = this.observers.filter((x) => x !== observer)
-  }
-
-  ubahHarga(hargaBaru) {
-    const hargaLama = this.harga;
-    this.harga = hargaBaru;
-    this.observers.forEach((x)=> x.update(this.kode, hargaLama, hargaBaru))
+  bayar(jumlah) {
+    const total = jumlah + this.biaya;
+    console.log(`Bayar via ${this.metode}: Rp${jumlah.toLocaleString("id-ID")} + biaya Rp${this.biaya.toLocaleString("id-ID")} = total Rp${total.toLocaleString("id-ID")}`)
+    return total
   }
 }
 
-class Investor {
-  constructor(nama, batas) {
-    this.nama = nama;
-    this.batas = batas; // selisih minimal agar investor mau diberi tahu
-  }
-
-  update(kode, lama, baru) {
-    const selisih = Math.abs(baru - lama)
-    if (selisih >= this.batas){
-        const arah = baru > lama ? 'naik' : 'turun';
-        console.log(`${this.nama}: ${kode} ${lama} -> ${baru}(${arah})`)
-    }
+class Tunai extends Pembayaran {
+  constructor() {
+    super("Tunai", 0);
   }
 }
 
-// ===== Kode pengujian (jangan diubah) =====
-const bbca = new Saham("BBCA", 9000);
-const andi = new Investor("Andi", 100);
-const budi = new Investor("Budi", 500);
+class Transfer extends Pembayaran {
+  constructor() {
+    super("Transfer", 2500);
+  }
+}
 
-bbca.subscribe(andi);
-bbca.subscribe(budi);
-bbca.subscribe(andi); // didaftarkan dua kali, harus diabaikan
+class EWallet extends Pembayaran {
+  constructor(provider) {
+    super(`E-Wallet ${provider}`, 1000);
+  }
+  bayar(jumlah) {
+   if (jumlah > 1000000) {
+    throw new Error("Melebihi limit e-wallet");
+  }
+  return super.bayar(jumlah);
+  }
+}
 
-bbca.ubahHarga(9200);
-bbca.ubahHarga(8500);
-bbca.unsubscribe(andi);
-bbca.ubahHarga(9100);
-console.log("Jumlah observer:", bbca.observers.length);
+class PembayaranFactory {
+ static buat(jenis, opsi = {}) {
+  switch (jenis) {
+    case "tunai":
+      return new Tunai();
+    case "transfer":
+      return new Transfer();
+    case "ewallet":
+      return new EWallet(opsi.provider || "Umum");
+    default:
+      throw new Error(`Metode pembayaran "${jenis}" tidak tersedia`);
+  }
+}
+}
+
+[
+  ["tunai", 100000],
+  ["transfer", 100000],
+  ["ewallet", 250000, { provider: "GoPay" }],
+].forEach(([jenis, jumlah, opsi]) => {
+  console.log("Total dibayar:", PembayaranFactory.buat(jenis, opsi).bayar(jumlah));
+});
+
+try {
+  PembayaranFactory.buat("ewallet", { provider: "OVO" }).bayar(2000000);
+} catch (e) {
+  console.log("Error:", e.message);
+}
+try {
+  PembayaranFactory.buat("kredit").bayar(1000);
+} catch (e) {
+  console.log("Error:", e.message);
+}
