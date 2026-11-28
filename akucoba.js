@@ -1,0 +1,53 @@
+class Saham {
+  constructor(kode, harga) {
+    this.kode = kode;
+    this.harga = harga;
+    this.observers = [];
+  }
+
+  subscribe(observer) {
+    if (!this.observers.includes(observer)){
+        this.observers.push(observer)
+    }
+  }
+
+  unsubscribe(observer) {
+    this.observers = this.observers.filter((x) => x !== observer)
+  }
+
+  ubahHarga(hargaBaru) {
+    const hargaLama = this.harga;
+    this.harga = hargaBaru;
+    this.observers.forEach((x)=> x.update(this.kode, hargaLama, hargaBaru))
+  }
+}
+
+class Investor {
+  constructor(nama, batas) {
+    this.nama = nama;
+    this.batas = batas; // selisih minimal agar investor mau diberi tahu
+  }
+
+  update(kode, lama, baru) {
+    const selisih = Math.abs(baru - lama)
+    if (selisih >= this.batas){
+        const arah = baru > lama ? 'naik' : 'turun';
+        console.log(`${this.nama}: ${kode} ${lama} -> ${baru}(${arah})`)
+    }
+  }
+}
+
+// ===== Kode pengujian (jangan diubah) =====
+const bbca = new Saham("BBCA", 9000);
+const andi = new Investor("Andi", 100);
+const budi = new Investor("Budi", 500);
+
+bbca.subscribe(andi);
+bbca.subscribe(budi);
+bbca.subscribe(andi); // didaftarkan dua kali, harus diabaikan
+
+bbca.ubahHarga(9200);
+bbca.ubahHarga(8500);
+bbca.unsubscribe(andi);
+bbca.ubahHarga(9100);
+console.log("Jumlah observer:", bbca.observers.length);
